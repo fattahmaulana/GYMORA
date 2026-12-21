@@ -32,7 +32,7 @@ export default function Library() {
       <div key={f} className="stack stagger">
         {list.map((e) => (
           <button key={e.id} className="card press ex-card" onClick={() => push({ name: 'detail', id: e.id })}>
-            <div className="ex-thumb"><BodyMap primary={e.primary} secondary={e.secondary} view="auto" height={84} /></div>
+            <div className="ex-thumb"><BodyMap primary={e.primary} secondary={e.secondary} view="auto" crop height={88} /></div>
             <div style={{ minWidth: 0 }}>
               <h2 className="h-3">{e.name}</h2>
               <p className="muted small" style={{ margin: '2px 0 0' }}>{e.short}</p>

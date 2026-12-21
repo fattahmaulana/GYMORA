@@ -147,7 +147,7 @@ export default function Session() {
       {phase === 'work' && (
         <div key={`w${ex}-${set}`} className="stack-lg enter">
           <div className="row" style={{ alignItems: 'center', gap: 16 }}>
-            <div className="ex-thumb" style={{ width: 72, height: 84 }}><BodyMap primary={cur.e.primary} secondary={cur.e.secondary} view="auto" height={80} /></div>
+            <div className="ex-thumb" style={{ width: 72, height: 84 }}><BodyMap primary={cur.e.primary} secondary={cur.e.secondary} view="auto" crop height={84} /></div>
             <div style={{ minWidth: 0 }}>
               <h1 className="h-2" style={{ fontSize: 26 }}>{cur.e.name}</h1>
               <p className="muted small num" style={{ margin: '4px 0 0' }}>Target {repLabel(cur.e)}{cur.e.hold ? `, ${cur.e.hold}` : ''}</p>

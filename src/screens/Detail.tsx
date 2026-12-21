@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronLeft, TriangleAlert, ArrowDown, ArrowUp, Package } from 'lucide-react';
 import { EXERCISES, MUSCLE_LABEL } from '../data/program';
-import { BodyMap } from '../components/BodyMap';
+import { BodyMap, bestView } from '../components/BodyMap';
 import { Seg, TopBar } from '../components/ui';
 import { useNav } from '../nav';
 import { useApp } from '../lib/store';
@@ -14,6 +14,7 @@ export default function Detail({ id }: { id: string }) {
   const week = programWeek(useApp((s) => s.profile.startDate));
   const [tab, setTab] = useState<T>('cara');
   const e = EXERCISES.find((x) => x.id === id) ?? EXERCISES[0];
+  const [side, setSide] = useState<'front' | 'back'>(bestView(e.primary) === 'b' ? 'back' : 'front');
   const idx = EXERCISES.indexOf(e) + 1;
 
   return (
@@ -23,11 +24,18 @@ export default function Detail({ id }: { id: string }) {
         right={<span className="tag num">Gerakan {idx} / {EXERCISES.length}</span>}
       />
 
-      <div className="card raised" style={{ display: 'grid', placeItems: 'center', padding: '20px 8px 12px' }}>
-        <BodyMap primary={e.primary} secondary={e.secondary} height={210} label />
-        <div className="row xs muted" style={{ gap: 16, marginTop: 6 }}>
-          <span className="row" style={{ gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--accent)' }} /> Utama</span>
-          <span className="row" style={{ gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 3, background: 'rgba(198,244,50,.38)' }} /> Pendukung</span>
+      <div className="card raised" style={{ padding: '14px 8px 14px' }}>
+        <div key={side} className="enter" style={{ display: 'grid', placeItems: 'center' }}>
+          <BodyMap primary={e.primary} secondary={e.secondary} view={side} callouts height={340} />
+        </div>
+        <div className="between" style={{ padding: '10px 8px 0' }}>
+          <div className="row xs muted" style={{ gap: 14 }}>
+            <span className="row" style={{ gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--accent)' }} /> Utama</span>
+            <span className="row" style={{ gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 3, background: '#5d6e26' }} /> Pendukung</span>
+          </div>
+          <div style={{ width: 168 }}>
+            <Seg label="Sisi tubuh" value={side} onChange={setSide} options={[{ value: 'front', label: 'Depan' }, { value: 'back', label: 'Belakang' }]} />
+          </div>
         </div>
       </div>
 

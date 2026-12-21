@@ -219,10 +219,22 @@ button { cursor: pointer; border: 0; background: none; padding: 0; touch-action:
 .ex-meta span { display: inline-flex; align-items: center; gap: 4px; }
 
 /* ---------- Body map ---------- */
-.bodymap .m { fill: #262a31; transition: fill 400ms var(--ease); }
-.bodymap .m.p { fill: var(--accent); }
-.bodymap .m.s { fill: rgba(198, 244, 50, 0.38); }
-.bodymap .base { fill: #1d2026; }
+.bodymap { display: block; max-width: 100%; }
+.bodymap .skin path { fill: #1f2329; }
+.bodymap .mu { fill: url(#bmN); stroke: #0e1013; stroke-width: 1.3; stroke-linejoin: round; transition: opacity 300ms var(--ease); }
+.bodymap .mu.p { fill: url(#bmP); }
+.bodymap .mu.s { fill: url(#bmS); }
+.bodymap .fib { fill: none; stroke: rgba(0, 0, 0, 0.28); stroke-width: 0.9; stroke-linecap: round; pointer-events: none; }
+.bodymap .fib.p { stroke: rgba(52, 74, 0, 0.55); }
+.bodymap .bm-cap { fill: var(--text-3); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; }
+.bm-call polyline { fill: none; stroke: var(--text-3); stroke-width: 1; }
+.bm-call circle { fill: var(--text-2); stroke: #0e1013; stroke-width: 1; }
+.bm-call text { fill: var(--text-2); font-size: 13px; font-weight: 550; font-family: inherit; }
+.bm-call.p polyline { stroke: var(--accent); }
+.bm-call.p circle { fill: var(--accent); }
+.bm-call.p text { fill: var(--text); font-weight: 700; }
+.bodymap .mu.p { animation: glow 1.6s var(--ease) 1; }
+@keyframes glow { 0% { opacity: 0.35; } 100% { opacity: 1; } }
 
 /* ---------- Segmented ---------- */
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; position: relative; }
