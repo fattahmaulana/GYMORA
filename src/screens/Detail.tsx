@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { ChevronLeft, TriangleAlert, ArrowDown, ArrowUp, Package } from 'lucide-react';
+import { Suspense, lazy, useState } from 'react';
+import { ChevronLeft, TriangleAlert, ArrowDown, ArrowUp, Package, ScanEye } from 'lucide-react';
+
+const Coach = lazy(() => import('../vision/Coach'));
 import { EXERCISES, MUSCLE_LABEL } from '../data/program';
 import { BodyMap, bestView } from '../components/BodyMap';
 import { Seg, TopBar } from '../components/ui';
@@ -14,6 +16,7 @@ export default function Detail({ id }: { id: string }) {
   const week = programWeek(useApp((s) => s.profile.startDate));
   const [tab, setTab] = useState<T>('cara');
   const e = EXERCISES.find((x) => x.id === id) ?? EXERCISES[0];
+  const [coach, setCoach] = useState(false);
   const [side, setSide] = useState<'front' | 'back'>(bestView(e.primary) === 'b' ? 'back' : 'front');
   const idx = EXERCISES.indexOf(e) + 1;
 
@@ -48,6 +51,14 @@ export default function Detail({ id }: { id: string }) {
           <span className="tag"><Package size={12} /> {e.equipment}</span>
         </div>
       </div>
+
+      <button className="card press row" onClick={() => setCoach(true)}>
+        <span className="coach-ico" style={{ width: 40, height: 40 }}><ScanEye size={20} /></span>
+        <span style={{ flex: 1 }}>
+          <span className="h-3" style={{ display: 'block' }}>Cek bentuk dengan kamera</span>
+          <span className="muted small">Hitung ulangan dan koreksi posisi secara langsung</span>
+        </span>
+      </button>
 
       <Seg label="Bagian detail" value={tab} onChange={setTab}
         options={[{ value: 'cara', label: 'Cara' }, { value: 'otot', label: 'Otot' }, { value: 'tips', label: 'Tips' }]} />
@@ -86,6 +97,7 @@ export default function Detail({ id }: { id: string }) {
           </div>
         )}
       </div>
+      {coach && <Suspense fallback={null}><Coach exercise={e} onClose={() => setCoach(false)} /></Suspense>}
     </div>
   );
 }

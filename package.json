@@ -8,13 +8,16 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "cap:sync": "npm run build && npx cap sync android",
-    "cap:open": "npx cap open android"
+    "cap:open": "npx cap open android",
+    "test:vision": "esbuild scripts/test-analyzers.ts --bundle --platform=node --outfile=/tmp/vt.cjs --log-level=warning && node /tmp/vt.cjs",
+    "prebuild": "node scripts/prepare-vision.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.7.1",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/local-notifications": "^8.3.2",
+    "@mediapipe/tasks-vision": "^0.10.21",
     "lucide-react": "^1.94.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

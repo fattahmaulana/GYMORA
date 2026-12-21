@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { House, Dumbbell, Utensils, TrendingUp, User } from 'lucide-react';
+import { tap } from '../lib/native';
 
 export function Logo({ size = 22 }: { size?: number }) {
   return (
@@ -106,15 +107,36 @@ const TABS: { id: Tab; label: string; Icon: typeof House }[] = [
 
 export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   const i = TABS.findIndex((t) => t.id === tab);
+  const head = useRef<HTMLSpanElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const el = head.current; if (!el) return;
+    el.classList.remove('wobble'); void el.offsetWidth; el.classList.add('wobble');
+  }, [i]);
+  // [duration ms, width, height]: tail first, head last.
+  const LANES: [number, number, number][] = [[640, 26, 20], [580, 30, 22], [520, 34, 25], [460, 38, 28], [400, 44, 32]];
+  const lane = ([d, w, h]: [number, number, number], k: number) => (
+    <span key={k} className={`goo-lane ${k === LANES.length - 1 ? 'head' : ''}`}
+      style={{ transform: `translateX(${i * 100}%)`, ['--d' as string]: `${d}ms`, ['--w' as string]: `${w}px`, ['--h' as string]: `${h}px` }}>
+      <span ref={k === LANES.length - 1 ? head : undefined} className="goo-blob" />
+    </span>
+  );
   return (
     <nav className="tabbar" aria-label="Navigasi utama">
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
+        <filter id="goo" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b" />
+          <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" />
+        </filter>
+      </svg>
       <div className="tabbar-inner">
-        <span style={{ position: 'absolute', left: 0, top: 0, width: '20%', transform: `translateX(${i * 100}%)`, transition: 'transform var(--t-screen) var(--ease)', display: 'flex', justifyContent: 'center' }}>
-          <span className="tab-indicator" style={{ position: 'relative' }} />
-        </span>
+        <div className="goo" aria-hidden>
+          {LANES.map(lane)}
+        </div>
         {TABS.map(({ id, label, Icon }) => (
-          <button key={id} className="tab" aria-current={tab === id ? 'page' : undefined} onClick={() => onChange(id)}>
-            <Icon size={22} strokeWidth={1.75} />
+          <button key={id} className="tab" aria-current={tab === id ? 'page' : undefined} onClick={() => { if (id !== tab) tap(); onChange(id); }}>
+            <span className="tab-ico"><Icon size={21} strokeWidth={tab === id ? 2.1 : 1.75} /></span>
             {label}
           </button>
         ))}

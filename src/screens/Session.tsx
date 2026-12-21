@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Minus, Plus, Pause, Play, SkipForward, ShieldAlert, ChevronDown, Check as CheckIcon, Flame, Timer, Layers } from 'lucide-react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { X, ScanEye, Minus, Plus, Pause, Play, SkipForward, ShieldAlert, ChevronDown, Check as CheckIcon, Flame, Timer, Layers } from 'lucide-react';
 import { EXERCISES, WARMUP } from '../data/program';
 import { BodyMap } from '../components/BodyMap';
 import { Check, Ring, Sheet, TopBar } from '../components/ui';
@@ -8,6 +8,8 @@ import { useNav } from '../nav';
 import { programWeek, repLabel, setsFor } from '../lib/program';
 import { fmtTime, todayKey } from '../lib/date';
 import { cancelRestEnd, keepAwake, scheduleRestEnd, tap } from '../lib/native';
+
+const Coach = lazy(() => import('../vision/Coach'));
 
 type Phase = 'warmup' | 'work' | 'rest' | 'done';
 
@@ -27,6 +29,7 @@ export default function Session() {
   const [bump, setBump] = useState(0);
   const [showHow, setShowHow] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [coach, setCoach] = useState(false);
   const startedAt = useRef(Date.now());
 
   // Rest timer state (timestamp based so it survives tab throttling)
@@ -180,6 +183,7 @@ export default function Session() {
             </div>
           </div>
 
+          <button className="btn btn-secondary btn-block" onClick={() => { tap(); setCoach(true); }}><ScanEye size={18} /> Hitung otomatis dengan kamera</button>
           <button className="btn btn-primary btn-block" onClick={completeSet}><CheckIcon size={18} /> Selesai set {set + 1}</button>
 
           <div className="card" style={{ padding: 0 }}>
@@ -248,6 +252,13 @@ export default function Session() {
           </div>
           <button className="btn btn-primary btn-block" onClick={() => { save(false); tap('success'); pop(); toast('Sesi tersimpan'); }}>Simpan sesi</button>
         </div>
+      )}
+
+      {coach && (
+        <Suspense fallback={null}>
+          <Coach exercise={cur.e} target={cur.e.reps[1]} onClose={() => setCoach(false)}
+            onDone={(n) => { if (n > 0) { setReps(n); setBump(bump + 1); } }} onUnwell={stopUnwell} />
+        </Suspense>
       )}
 
       <Sheet open={confirmExit} onClose={() => setConfirmExit(false)} label="Akhiri sesi">

@@ -162,23 +162,42 @@ button { cursor: pointer; border: 0; background: none; padding: 0; touch-action:
 .tabbar {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
   padding: 8px 8px calc(8px + var(--safe-bottom));
-  background: linear-gradient(to top, var(--bg) 70%, rgba(11, 12, 14, 0));
+  pointer-events: none;
+}
+/* Fade so scrolling content dissolves into black before it reaches the bar. */
+.tabbar::before {
+  content: ''; position: absolute; inset: -84px 0 0 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom,
+    rgba(11, 12, 14, 0) 0%, rgba(11, 12, 14, 0.38) 18%, rgba(11, 12, 14, 0.7) 34%,
+    rgba(11, 12, 14, 0.9) 48%, #0b0c0e 60%, #0b0c0e 100%);
 }
 .tabbar-inner {
   display: grid; grid-template-columns: repeat(5, 1fr);
-  background: var(--surface); border: 1px solid var(--border); border-radius: 22px; height: var(--tabbar-h);
-  position: relative;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 24px; height: var(--tabbar-h);
+  position: relative; pointer-events: auto; overflow: hidden;
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.02), 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 .tab {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  color: var(--text-3); font-size: 11px; font-weight: 600; position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  color: var(--text-3); font-size: 11px; font-weight: 600; position: relative; z-index: 2;
   transition: color var(--t-std) var(--ease);
 }
+.tab .tab-ico { width: 44px; height: 32px; display: grid; place-items: center; transition: color 200ms var(--ease), transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .tab[aria-current='page'] { color: var(--accent); }
-.tab-indicator {
-  position: absolute; top: 6px; height: 3px; width: 20px; border-radius: 3px; background: var(--accent);
-  transition: transform var(--t-screen) var(--ease);
-}
+.tab[aria-current='page'] .tab-ico { color: var(--accent-ink); transform: translateY(-1px); transition-delay: 90ms; }
+.tab:active .tab-ico { transform: scale(0.9); }
+
+/* Liquid indicator: three lime blobs that travel at different speeds; the goo
+   filter melts them together so the shape stretches like slime and snaps back. */
+.goo { position: absolute; inset: 0; z-index: 1; filter: url(#goo); pointer-events: none; }
+.goo-lane { position: absolute; left: 0; top: 0; bottom: 0; width: 20%; display: flex; justify-content: center; }
+.goo-blob { position: absolute; top: 9px; width: 44px; height: 32px; border-radius: 16px; background: var(--accent); }
+/* Each lane trails the previous one a little, so the goo filter keeps them joined as one stretching drop. */
+.goo-lane { transition: transform var(--d) cubic-bezier(0.62, 0, 0.18, 1); }
+.goo-lane.head { transition-timing-function: cubic-bezier(0.34, 1.32, 0.5, 1); }
+.goo-lane .goo-blob { width: var(--w); height: var(--h); top: calc(25px - var(--h) / 2); border-radius: calc(var(--h) / 2); }
+.goo-lane.head .goo-blob.wobble { animation: wobble 520ms cubic-bezier(0.3, 1.4, 0.5, 1) 300ms; }
+@keyframes wobble { 0% { transform: scale(1, 1); } 30% { transform: scale(1.18, 0.84); } 60% { transform: scale(0.94, 1.08); } 100% { transform: scale(1, 1); } }
 
 /* ---------- Progress ---------- */
 .bar { height: 8px; border-radius: 8px; background: var(--raised-2); overflow: hidden; }
@@ -328,7 +347,45 @@ textarea.input { height: auto; min-height: 88px; padding: 12px 14px; resize: ver
 .stagger > *:nth-child(n+6) { animation-delay: 150ms; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
+/* ---------- Camera coach ---------- */
+.coach { position: absolute; inset: 0; z-index: 70; background: #000; color: #fff; animation: fade var(--t-std) var(--ease) both; overflow: hidden; }
+.coach-stage { position: absolute; inset: 0; }
+.coach-video, .coach-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.coach-video { transition: opacity 300ms var(--ease); }
+.coach-top { position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
+  padding: calc(var(--safe-top) + 12px) 16px 28px; background: linear-gradient(to bottom, rgba(0,0,0,.75), rgba(0,0,0,0)); }
+.coach-title { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.coach-title .eyebrow { font-size: 11px; }
+.coach-btn { background: rgba(20, 22, 26, 0.72); border-color: rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.coach-panel { position: absolute; left: 12px; right: 12px; bottom: calc(var(--safe-bottom) + 12px); z-index: 2;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.coach-ico { width: 44px; height: 44px; border-radius: 14px; background: var(--accent-dim); color: var(--accent); display: grid; place-items: center; flex: none; }
+.coach-list { margin: 4px 0 6px; padding-left: 18px; color: var(--text-2); font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.coach-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-2); }
+.spin { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.coach-hud { position: absolute; z-index: 2; left: 16px; right: 16px; top: calc(var(--safe-top) + 76px); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.coach-count { display: flex; align-items: baseline; gap: 4px; padding: 6px 14px 8px; border-radius: 20px; background: rgba(11, 12, 14, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.coach-count span { font-size: 56px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--accent); display: inline-block; }
+.coach-count.warn span { color: var(--warning); }
+.coach-count small { font-size: 18px; font-weight: 650; color: rgba(255, 255, 255, 0.6); }
+.coach-gauge { width: 14px; height: 140px; border-radius: 10px; background: rgba(255, 255, 255, 0.14); position: relative; overflow: visible; }
+.coach-gauge i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; border-radius: 10px; background: var(--accent); transform-origin: bottom; transition: transform 90ms linear; }
+.coach-gauge span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; font-size: 10px; font-weight: 600; color: rgba(255,255,255,.7); }
+.coach-bottom { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 40px 16px calc(var(--safe-bottom) + 14px);
+  background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0)); display: flex; flex-direction: column; gap: 10px; }
+.coach-cue { align-self: center; max-width: 100%; min-height: 44px; padding: 11px 16px; border-radius: 16px; font-weight: 650; font-size: 15px; text-align: center;
+  background: rgba(20, 22, 26, 0.85); border: 1px solid rgba(255,255,255,.1); transition: background 200ms var(--ease), color 200ms, transform 260ms var(--ease); }
+.coach-cue:empty { opacity: 0; }
+.coach-cue.show { animation: cuein 260ms var(--ease); }
+.coach-cue.good { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.coach-cue.fix { background: var(--danger); color: #0b0c0e; border-color: transparent; }
+@keyframes cuein { from { transform: translateY(8px) scale(0.96); opacity: 0; } }
+.coach-unwell { width: 52px; padding: 0; background: rgba(255, 92, 77, 0.16); color: var(--danger); border: 1px solid rgba(255, 92, 77, 0.4); }
+.coach-meta { text-align: center; font-size: 11px; color: rgba(255,255,255,.55); margin: 0; }
+
 @media (prefers-reduced-motion: reduce) {
+  .goo-lane { transition-duration: 1ms !important; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
   .enter, .enter-push, .stagger > *, .sheet { animation-name: fade !important; animation-duration: 160ms !important; }
 }

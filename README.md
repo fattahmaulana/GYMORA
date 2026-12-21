@@ -15,6 +15,18 @@ Vite + React + TypeScript, dibungkus Capacitor 8 menjadi APK Android.
 - Nutrisi: centang 5 menu, total kalori dan protein, anggaran harian, pengganti murah.
 - Progres: grafik berat menuju target, BMI, laju naik per minggu, riwayat tes push-up.
 - Catatan gejala: untuk dibagikan ke dokter, dengan peringatan darurat bila gejala berat.
+- Pelatih kamera: deteksi pose di HP (MediaPipe Pose Landmarker), hitung ulangan otomatis,
+  koreksi bentuk per gerakan, garis kerangka tubuh, sudut sendi, dan arahan suara bahasa Indonesia.
+
+## Pelatih kamera
+- Model `pose_landmarker_lite.task` dan runtime WASM disalin ke `public/` oleh
+  `scripts/prepare-vision.mjs`, yang otomatis jalan sebelum `npm run build`. APK jadi tetap jalan offline.
+- Semua proses berjalan di perangkat. Video tidak dikirim ke server mana pun.
+- Logika tiap gerakan ada di `src/vision/analyzers.ts`: penghitung ulangan dengan histeresis,
+  cek posisi awal, cek bentuk (pinggul turun, siku lepas dari badan, bahu naik, ayunan badan),
+  cek tempo, dan durasi tahan.
+- Uji dengan data pose buatan: `npm run test:vision`.
+- Ambang sudut adalah titik awal yang wajar, bukan hasil kalibrasi klinis. Sesuaikan bila perlu.
 
 ## Menjalankan di komputer
 ```bash
@@ -55,6 +67,7 @@ src/
   data/program.ts       gerakan, jadwal, menu makan
   lib/store.ts          data dan penyimpanan (zustand + localStorage)
   lib/native.ts         haptic, notifikasi, layar tetap menyala, tombol kembali Android
+  vision/               analyzers.ts (logika gerakan), pose.ts (model), Coach.tsx (layar kamera)
   components/           BodyMap, Ring, Sheet, TabBar, WeightChart
   screens/              Home, Library, Detail, Session, Nutrition, Progress, Profile, Symptoms, Onboarding
 android/                proyek Android dari Capacitor

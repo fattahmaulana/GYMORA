@@ -6,3 +6,6 @@ android/.gradle
 android/local.properties
 *.keystore
 .DS_Store
+public/mediapipe
+public/models
+*.tsbuildinfo
