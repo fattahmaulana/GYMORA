@@ -114,25 +114,28 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
     const el = head.current; if (!el) return;
     el.classList.remove('wobble'); void el.offsetWidth; el.classList.add('wobble');
   }, [i]);
-  // [duration ms, width, height]: tail first, head last.
-  const LANES: [number, number, number][] = [[640, 26, 20], [580, 30, 22], [520, 34, 25], [460, 38, 28], [400, 44, 32]];
-  const lane = ([d, w, h]: [number, number, number], k: number) => (
-    <span key={k} className={`goo-lane ${k === LANES.length - 1 ? 'head' : ''}`}
-      style={{ transform: `translateX(${i * 100}%)`, ['--d' as string]: `${d}ms`, ['--w' as string]: `${w}px`, ['--h' as string]: `${h}px` }}>
-      <span ref={k === LANES.length - 1 ? head : undefined} className="goo-blob" />
+  // Trailing blobs: later ones are slower and slightly thinner, so the drop tapers like slime.
+  const TRAIL: [number, boolean][] = [[600, true], [570, true], [540, false], [510, false]];
+  const lane = (d: number, thin: boolean, k: number) => (
+    <span key={k} className="goo-lane" style={{ transform: `translateX(${i * 100}%)`, ['--d' as string]: `${d}ms` }}>
+      <span className={`goo-blob ${thin ? 'thin' : ''}`} />
     </span>
   );
   return (
     <nav className="tabbar" aria-label="Navigasi utama">
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
         <filter id="goo" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b" />
-          <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b" />
+          <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" />
         </filter>
       </svg>
       <div className="tabbar-inner">
         <div className="goo" aria-hidden>
-          {LANES.map(lane)}
+          {TRAIL.map(([d, thin], k) => lane(d, thin, k))}
+          <span className="goo-lane lead" style={{ transform: `translateX(${i * 100}%)` }}><span className="goo-blob" /></span>
+        </div>
+        <div className="pill-layer" aria-hidden>
+          <span className="goo-lane lead" style={{ transform: `translateX(${i * 100}%)` }}><span ref={head} className="goo-blob" /></span>
         </div>
         {TABS.map(({ id, label, Icon }) => (
           <button key={id} className="tab" aria-current={tab === id ? 'page' : undefined} onClick={() => { if (id !== tab) tap(); onChange(id); }}>
