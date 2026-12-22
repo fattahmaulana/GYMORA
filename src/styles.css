@@ -385,6 +385,8 @@ textarea.input { height: auto; min-height: 88px; padding: 12px 14px; resize: ver
 .coach-cue.fix { background: var(--danger); color: #0b0c0e; border-color: transparent; }
 @keyframes cuein { from { transform: translateY(8px) scale(0.96); opacity: 0; } }
 .coach-unwell { width: 52px; padding: 0; background: rgba(255, 92, 77, 0.16); color: var(--danger); border: 1px solid rgba(255, 92, 77, 0.4); }
+.coach-demo { position: absolute; z-index: 2; left: 16px; right: 16px; top: calc(var(--safe-top) + 72px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
+.coach-demo-label { font-size: 15px; font-weight: 650; padding: 8px 12px; border-radius: 12px; background: rgba(11, 12, 14, 0.72); }
 .coach-meta { text-align: center; font-size: 11px; color: rgba(255,255,255,.55); margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {

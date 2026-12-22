@@ -80,6 +80,8 @@ class RepCounter {
   reps = 0;
   phase: 'rest' | 'moving' | 'target' = 'rest';
   private leftRestAt = 0;
+  /** First moment the metric crossed the rest threshold; the true start of the movement. */
+  private startedAt = 0;
   private reachedAt = 0;
   private faults = new Set<string>();
   lastEvent: null | { type: 'rep'; good: boolean; faults: string[] } | { type: 'partial' } | { type: 'short-hold' } = null;
@@ -104,22 +106,24 @@ class RepCounter {
   update(m: number, t: number) {
     this.lastEvent = null;
     if (this.phase === 'rest') {
-      if (this.leaving(m)) { this.phase = 'moving'; this.leftRestAt = t; this.faults.clear(); }
+      if (this.atRest(m)) this.startedAt = 0;
+      else if (!this.startedAt) this.startedAt = t;
+      if (this.leaving(m)) { this.phase = 'moving'; this.leftRestAt = this.startedAt || t; this.faults.clear(); }
     } else if (this.phase === 'moving') {
       if (this.atTarget(m)) {
         this.phase = 'target'; this.reachedAt = t;
         if (this.c.minLeaveMs && t - this.leftRestAt < this.c.minLeaveMs) this.faults.add('tempo_down');
-      } else if (this.atRest(m)) { this.phase = 'rest'; this.lastEvent = { type: 'partial' }; }
+      } else if (this.atRest(m)) { this.phase = 'rest'; this.startedAt = 0; this.lastEvent = { type: 'partial' }; }
     } else if (this.phase === 'target') {
       if (!this.atTarget(m) && this.c.holdMs && t - this.reachedAt < this.c.holdMs) {
         // Let go before the hold finished: wait for rest and report a short hold.
-        if (this.atRest(m)) { this.phase = 'rest'; this.lastEvent = { type: 'short-hold' }; }
+        if (this.atRest(m)) { this.phase = 'rest'; this.startedAt = 0; this.lastEvent = { type: 'short-hold' }; }
         return;
       }
       if (this.atRest(m)) {
         if (this.c.minReturnMs && t - this.reachedAt - (this.c.holdMs ?? 0) < this.c.minReturnMs) this.faults.add('tempo_up');
         this.reps++;
-        this.phase = 'rest';
+        this.phase = 'rest'; this.startedAt = 0;
         this.lastEvent = { type: 'rep', good: this.faults.size === 0, faults: [...this.faults] };
       }
     }

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Camera, Video, Volume2, VolumeX, SwitchCamera, Check, ShieldAlert, Smartphone, Loader } from 'lucide-react';
+import { X, Camera, Video, Volume2, VolumeX, SwitchCamera, Check, ShieldAlert, Smartphone, Loader, PlayCircle } from 'lucide-react';
 import type { Exercise } from '../data/program';
 import { CONNECTIONS, createAnalyzer, type Analyzer, type Output } from './analyzers';
 import { loadPose, speak } from './pose';
+import { createDemo } from './demo';
+import { EXERCISES } from '../data/program';
 import { tap, keepAwake } from '../lib/native';
 import { repLabel } from '../lib/program';
 
@@ -23,7 +25,9 @@ export default function Coach({ exercise, target, onClose, onDone, onUnwell }: P
   const [out, setOut] = useState<Output | null>(null);
   const [voiceOn, setVoiceOn] = useState(true);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
-  const [source, setSource] = useState<'camera' | 'file'>('camera');
+  const [source, setSource] = useState<'camera' | 'file' | 'demo'>('camera');
+  const [demoLabel, setDemoLabel] = useState('');
+  const [demoName, setDemoName] = useState('');
   const [fps, setFps] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -35,9 +39,39 @@ export default function Coach({ exercise, target, onClose, onDone, onUnwell }: P
   const voiceRef = useRef(voiceOn); voiceRef.current = voiceOn;
   const spec = analyzer.current.spec;
   const mirrored = source === 'camera' && facing === 'user';
+  const isDemo = source === 'demo';
 
   const stopStream = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
   useEffect(() => () => { cancelAnimationFrame(raf.current); stopStream(); keepAwake(false); window.speechSynthesis?.cancel(); }, []);
+
+  function startDemo() {
+    cancelAnimationFrame(raf.current); stopStream();
+    const demo = createDemo(exercise.id);
+    setSource('demo'); setDemoName(EXERCISES.find((e) => e.id === demo.exercise)?.name ?? '');
+    analyzer.current = createAnalyzer(demo.exercise);
+    lastSpoken.current = '';
+    setStage('running');
+    const t0 = performance.now();
+    let loopNo = 0, frames = 0, fpsT = t0, lastUi = 0, lastReps = 0, label = '';
+    const tick = () => {
+      raf.current = requestAnimationFrame(tick);
+      const now = performance.now();
+      const n = Math.floor((now - t0) / demo.duration);
+      if (n !== loopNo) { loopNo = n; analyzer.current = createAnalyzer(demo.exercise); }
+      const f = demo.frame(now - t0);
+      const o = analyzer.current.update(f.lm, 1, now);
+      draw(f.lm, o, true);
+      if (f.label !== label) { label = f.label; setDemoLabel(label); }
+      frames++;
+      if (now - fpsT > 1000) { setFps(Math.round((frames * 1000) / (now - fpsT))); frames = 0; fpsT = now; }
+      if (now - lastUi > 66 || o.reps !== lastReps) { lastUi = now; lastReps = o.reps; setOut(o); }
+      if (o.cue && o.cue.id !== lastSpoken.current) {
+        lastSpoken.current = o.cue.id;
+        if (voiceRef.current && o.cue.level !== 'info') speak(o.cue.text);
+      }
+    };
+    tick();
+  }
 
   async function start(src: 'camera' | 'file', file?: File, face = facing) {
     setSource(src); setStage('loading'); setError('');
@@ -90,13 +124,30 @@ export default function Coach({ exercise, target, onClose, onDone, onUnwell }: P
     }
   }
 
-  function draw(lm: { x: number; y: number; visibility?: number }[] | null, o: Output) {
+  function draw(lm: { x: number; y: number; visibility?: number }[] | null, o: Output, demo = false) {
     const c = canvas.current, v = video.current; if (!c || !v) return;
-    if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+    const cw = demo ? 720 : v.videoWidth, ch = demo ? 720 : v.videoHeight;
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height);
+    if (demo) {
+      // A simple room so the moving skeleton reads as a person on a floor.
+      const bg = g.createLinearGradient(0, 0, 0, ch);
+      bg.addColorStop(0, '#16181c'); bg.addColorStop(1, '#0d0e11');
+      g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
+      g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 1;
+      for (let x = 0; x <= cw; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ch); g.stroke(); }
+      for (let y = 0; y <= ch; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(cw, y); g.stroke(); }
+      const floor = (lm && Math.max(...[15, 27, 28, 16].map((i) => (lm[i]?.visibility ?? 0) > 0.5 ? lm[i].y : 0))) || 0.9;
+      g.strokeStyle = 'rgba(198,244,50,0.25)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, floor * ch + 10); g.lineTo(cw, floor * ch + 10); g.stroke();
+    }
     if (!lm) return;
     const W = c.width, H = c.height, s = Math.max(2, W / 220);
     const X = (x: number) => (mirrored ? 1 - x : x) * W;
+    if (demo && (lm[7]?.visibility ?? 0) > 0.5) {
+      g.fillStyle = 'rgba(255,255,255,0.14)'; g.strokeStyle = o.inPosition ? '#c6f432' : 'rgba(255,255,255,0.75)'; g.lineWidth = s;
+      g.beginPath(); g.arc(X(lm[7].x), lm[7].y * H, s * 9, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
     const bad = new Set(o.bad);
     const ok = (i: number) => (lm[i]?.visibility ?? 0) > 0.5;
     g.lineCap = 'round';
@@ -169,7 +220,10 @@ export default function Coach({ exercise, target, onClose, onDone, onUnwell }: P
             <li>Video diproses di HP ini saja dan tidak dikirim ke mana pun.</li>
           </ul>
           <button className="btn btn-primary btn-block" onClick={() => start('camera')}><Camera size={18} /> Nyalakan kamera</button>
-          <button className="btn btn-secondary btn-block" onClick={() => fileInput.current?.click()}><Video size={18} /> Analisis video dari galeri</button>
+          <div className="grid-2" style={{ gap: 8 }}>
+            <button className="btn btn-secondary btn-sm" style={{ minHeight: 48 }} onClick={() => fileInput.current?.click()}><Video size={16} /> Video galeri</button>
+            <button className="btn btn-secondary btn-sm" style={{ minHeight: 48 }} onClick={startDemo}><PlayCircle size={16} /> Lihat demo</button>
+          </div>
           <input ref={fileInput} type="file" accept="video/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) start('file', f); }} />
         </div>
       )}
@@ -187,6 +241,7 @@ export default function Coach({ exercise, target, onClose, onDone, onUnwell }: P
           <p className="muted small" style={{ margin: '6px 0 16px' }}>{error}</p>
           <div className="stack">
             <button className="btn btn-primary btn-block" onClick={() => start('camera')}><Camera size={18} /> Coba lagi</button>
+            <button className="btn btn-secondary btn-block" onClick={startDemo}><PlayCircle size={18} /> Lihat demo tanpa kamera</button>
             <button className="btn btn-secondary btn-block" onClick={() => fileInput.current?.click()}><Video size={18} /> Pilih video dari galeri</button>
             <button className="btn btn-secondary btn-block" onClick={onClose}>Kembali, hitung manual</button>
           </div>
@@ -196,7 +251,13 @@ export default function Coach({ exercise, target, onClose, onDone, onUnwell }: P
 
       {stage === 'running' && (
         <>
-          <div className="coach-hud">
+          {isDemo && (
+            <div className="coach-demo">
+              <span className="tag lime">DEMO{demoName && demoName !== exercise.name ? ` · ${demoName}` : ''}</span>
+              <span key={demoLabel} className="coach-demo-label enter">{demoLabel}</span>
+            </div>
+          )}
+          <div className="coach-hud" style={isDemo ? { top: 'calc(var(--safe-top) + 132px)' } : undefined}>
             <div className={`coach-count ${out?.lastRepGood === false ? 'warn' : ''}`}>
               <span key={out?.reps ?? 0} className="num bump">{out?.reps ?? 0}</span>
               <small className="num">/ {goal}</small>
@@ -212,9 +273,11 @@ export default function Coach({ exercise, target, onClose, onDone, onUnwell }: P
             </div>
             <div className="row" style={{ gap: 10 }}>
               {onUnwell && <button className="btn coach-unwell" onClick={() => { onClose(); onUnwell(); }} aria-label="Berhenti, saya tidak enak badan"><ShieldAlert size={18} /></button>}
-              <button className="btn btn-primary" style={{ flex: 1 }} onClick={finish}><Check size={18} /> {onDone ? `Pakai ${out?.reps ?? 0} ulangan` : 'Selesai'}</button>
+              {isDemo
+                ? <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => { cancelAnimationFrame(raf.current); setOut(null); setStage('intro'); }}><Camera size={18} /> Coba dengan kamera</button>
+                : <button className="btn btn-primary" style={{ flex: 1 }} onClick={finish}><Check size={18} /> {onDone ? `Pakai ${out?.reps ?? 0} ulangan` : 'Selesai'}</button>}
             </div>
-            <p className="coach-meta num">{out?.visible ? (out.inPosition ? 'Terdeteksi' : 'Masuk ke posisi awal') : 'Mencari badan'} · {fps} fps</p>
+            <p className="coach-meta num">{isDemo ? 'Gerakan simulasi, dianalisis oleh mesin yang sama dengan kamera' : out?.visible ? (out.inPosition ? 'Terdeteksi' : 'Masuk ke posisi awal') : 'Mencari badan'} · {fps} fps</p>
           </div>
         </>
       )}
