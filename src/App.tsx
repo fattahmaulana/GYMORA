@@ -41,6 +41,14 @@ export default function App() {
     return () => off?.();
   }, [pop, setTab]);
 
+  // Warm up the lazy screens once the app is idle, so opening them never flashes an empty frame.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      import('./screens/Detail'); import('./screens/Session'); import('./screens/Symptoms'); import('./vision/Coach');
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, []);
+
   const nav = useMemo(() => ({ tab, setTab, push, pop, toast }), [tab, setTab, push, pop, toast]);
 
   if (!onboarded) return <div className="shell"><Onboarding /></div>;
